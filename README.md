@@ -1,58 +1,32 @@
-# Projeto de Demonstração de Mocks e Injeção de Dependência em Salesforce
+# Mocks e injeção de dependência em Apex
 
-## Visão Geral
+## O problema
 
-Este projeto demonstra técnicas avançadas de testes em Salesforce, com foco em mocks e injeção de dependência. Os exemplos práticos mostram como criar testes unitários para integrações externas e componentes que dependem de chamadas de API.
+Teste em Apex não faz chamada externa de verdade. Uma classe que chama uma API precisa de uma resposta simulada para ser testada, e uma classe que depende dela não deveria precisar conhecer HTTP para testar a própria lógica.
 
-## Conteúdo do Projeto
+## A decisão
 
-### Interfaces e Classes de Mock
+Separar os dois níveis:
 
-O projeto apresenta exemplos e explicações sobre as seguintes interfaces e classes para teste:
+- **Na classe que faz a chamada**, simular a resposta HTTP ou SOAP e verificar a leitura da resposta e o tratamento de erro.
+- **Em quem usa essa classe**, depender de uma interface e substituir a implementação no teste, com `StubProvider`.
 
-- **WebServiceMock**: Para simular chamadas a web services SOAP
-- **HttpCalloutMock**: Para simular chamadas HTTP REST
-- **StaticResourceCalloutMock**: Para utilizar recursos estáticos como respostas simuladas
-- **MultiStaticResourceCalloutMock**: Para simular múltiplas chamadas usando diferentes recursos estáticos
-- **StubProvider**: Para criar implementações dinâmicas de interfaces
+No exemplo, `VehicleManufacturerController` conhece apenas `RESTServiceCallable`, e o teste troca o serviço por um stub por meio de uma propriedade `@TestVisible`.
 
-### Componente LWC de Demonstração
+## Quando não bastam
 
-Um componente Lightning Web Component que demonstra como testar cenários com Named Credentials:
+Um mock confirma como o código reage à resposta que você escreveu, não que o serviço real responde assim. Se o contrato externo mudar, os testes continuam passando. A integração ainda precisa ser verificada contra o serviço, em sandbox.
 
-- Testes com Named Credentials ativados
-- Testes com Named Credentials desativados
-- Estratégias para simular diferentes respostas
+## Onde olhar
 
-## Como Usar Este Projeto
+| O que ver | Arquivo |
+|---|---|
+| `HttpCalloutMock`: sucesso em JSON e XML, erro 500, tipo não suportado e mais de um endpoint | [VehicleManufacturerClientTest](force-app/main/default/classes/VehicleManufacturerClientTest.cls) |
+| Injeção de dependência com `StubProvider` | [VehicleManufacturerControllerTest](force-app/main/default/classes/VehicleManufacturerControllerTest.cls) |
+| `StaticResourceCalloutMock` e `WebServiceMock` em SOAP | [NumbersInWordsControllerTest](force-app/main/default/classes/NumbersInWordsControllerTest.cls) |
 
-1. Clone este repositório para sua organização Salesforce (via SFDX)
-2. Examine as classes de exemplo na pasta `classes`
-3. Analise os testes correspondentes para ver como implementar mocks
-4. Experimente o componente LWC na pasta `lwc`
-5. Opcionalmente, instale todos os componentes do projeto na ORG para executar os testes
+Dois testes de `NumbersInWordsControllerTest`, marcados com o comentário "Falha", são contraexemplos: usam `WebServiceMock` numa chamada feita com `Http`, que esse mock não intercepta.
 
-## Benefícios
+A classe [Stub](force-app/main/default/classes/Stub.cls) é de terceiros (Restless Labs, licença MIT).
 
-- Isolamento de testes para integrações externas
-- Aumento da cobertura de código sem dependências externas
-- Testes mais rápidos e determinísticos
-- Padrões para código mais manutenível e testável
-
-## Pré-requisitos
-
-- Conhecimento básico de Apex e testes unitários
-- Familiaridade com LWC (para os exemplos de componentes)
-- Organização Salesforce (Developer Edition, Sandbox ou Scratch Org) para instalar as dependências
-
-## Exemplos Incluídos
-
-- Simulação de respostas SOAP usando WebServiceMock
-- Mock de API REST externa usando HttpCalloutMock
-- Uso de recursos estáticos para simular payloads de resposta
-- Implementação de StubProvider
-- Componente LWC que se adaptam com base na disponibilidade de Named Credentials
-
-## Contribuições
-
-Sinta-se à vontade para contribuir com exemplos adicionais, melhorias ou correções. Abra um Pull Request ou uma Issue para discussão.
+Material da apresentação: [Mocks em Apex (PDF)](documents/Mocks%20em%20Apex.pdf).
